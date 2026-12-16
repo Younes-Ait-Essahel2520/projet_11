@@ -1,0 +1,148 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+
+\geometry{margin=2.5cm}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Master en Intelligence Artificielle — Apprentissage Automatique Classique}
+\fancyhead[R]{Mini-Projet 11}
+\fancyfoot[C]{\thepage}
+
+\begin{document}
+
+% ==========================================
+% PAGE DE GARDE
+% ==========================================
+\begin{titlepage}
+    \centering
+    \vspace*{1cm}
+
+    {\Large \textsc{Université / Établissement}}\\[0.5cm]
+    {\large \textsc{Master en Intelligence Artificielle}}\\[0.2cm]
+    {\normalsize Spécialité : Apprentissage Automatique Classique}\\[2cm]
+
+    {\rule{\linewidth}{0.5mm}}\\[0.4cm]
+    { \huge \bfseries Mini-Projet 11 : Classification de Textes}\\[0.4cm]
+    { \Large \textbf{Classification de documents avec comptages et TF-IDF}}\\[0.4cm]
+    {\rule{\linewidth}{0.5mm}}\\[2cm]
+
+    \vfill
+
+    \begin{minipage}{0.48\textwidth}
+        \flushleft \large
+        \textbf{Membres de l'équipe :}\\
+        Étudiant 1 : [Nom Prénom]\\
+        Étudiant 2 : [Nom Prénom]\\
+        Étudiant 3 : [Nom Prénom]
+    \end{minipage}
+    ~
+    \begin{minipage}{0.48\textwidth}
+        \flushleft \large
+        \textbf{Encadrant :}\\
+        [Nom de l'encadrant]
+    \end{minipage}\\[2cm]
+
+    \large \today
+
+\end{titlepage}
+
+\newpage
+\tableofcontents
+\newpage
+
+% ==========================================
+% SECTION 1 : INTRODUCTION ET OBJECTIFS
+% ==========================================
+\section{Introduction et Objectifs du Projet}
+Ce rapport s'inscrit dans le cadre du Mini-Projet 11 du Master en Intelligence Artificielle, dédié à l'apprentissage automatique classique. L'objectif principal est d'étudier, concevoir et comparer des classifieurs de documents textuels interprétables en utilisant le sous-ensemble de quatre catégories du jeu de données \textbf{20 Newsgroups} :
+\begin{itemize}
+    \item \texttt{comp.graphics}
+    \item \texttt{rec.sport.baseball}
+    \item \texttt{sci.med}
+    \item \texttt{sci.space}
+\end{itemize}
+
+Nous mettrons en œuvre des modèles probabilistes (Naïve Bayes Multinomial - MNB) et discriminants (Régression Logistique multinomiale régularisée L2), combinés à des représentations textuelles par comptages et par pondération TF-IDF, implémentés à partir de zéro en Python (NumPy/SciPy).
+
+% ==========================================
+% SECTION 2 : PHASE 1 - AUDIT ET CADRAGE
+% ==========================================
+\section{Phase 1 : Audit et Cadrage des Données}
+
+\subsection{Récupération et Protocole de Chargement}
+Le jeu de données a été chargé via la bibliothèque \texttt{scikit-learn} (\texttt{fetch\_20newsgroups}) sur l'ensemble d'entraînement officiel.
+
+Afin d'éviter toute fuite d'information (\textit{feature leakage}) — où les méta-données ou les en-têtes contiendraient explicitement le nom de la catégorie ou des indices triviaux —, un nettoyage rigoureux a été appliqué dès le chargement :
+\begin{itemize}
+    \item Suppression des en-têtes (\textit{headers}) contenant les adresses e-mail, les sujets explicites et les chemins d'organisation.
+    \item Suppression des pieds de page (\textit{footers}) et des signatures.
+    \item Suppression du texte cité (\textit{quotes}) pour isoler le contenu propre de chaque contribution.
+\end{itemize}
+
+\subsection{Audit Statistique du Corpus}
+L'analyse initiale et le filtrage des documents vides ont conduit aux statistiques récapitulatives présentées dans le Tableau \ref{tab:audit_corpus}.
+
+\begin{table}[h!]
+    \centering
+    \caption{Audit statistique du corpus 20 Newsgroups (Entraînement)}
+    \label{tab:audit_corpus}
+    \begin{tabular}{lc}
+        \toprule
+        Métrique / Étape & Valeur \\
+        \midrule
+        Nombre de documents initiaux (bruts) & 2 368 \\
+        Documents vides détectés et supprimés & 67 \\
+        \textbf{Nombre total de documents valides} & \textbf{2 301} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Distribution par Classe}
+La distribution des documents valides à travers les quatre catégories cibles est rigoureusement équilibrée, garantissant un apprentissage non biaisé par le déséquilibre de classes, comme le montre le Tableau \ref{tab:distribution_classes}.
+
+\begin{table}[h!]
+    \centering
+    \caption{Distribution des documents valides par catégorie}
+    \label{tab:distribution_classes}
+    \begin{tabular}{lcc}
+        \toprule
+        Catégorie cible & Nombre de documents & Pourcentage \\
+        \midrule
+        \texttt{comp.graphics} & 571 & 24,82 \% \\
+        \texttt{rec.sport.baseball} & 575 & 24,99 \% \\
+        \texttt{sci.med} & 578 & 25,12 \% \\
+        \texttt{sci.space} & 577 & 25,08 \% \\
+        \midrule
+        \textbf{Total} & \textbf{2 301} & \textbf{100,00 \%} \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+% ==========================================
+% SECTION 3 : HYPOTHÈSES SCIENTIFIQUES
+% ==========================================
+\section{Hypothèses Scientifiques Réfutables}
+Avant de procéder aux expérimentations, trois hypothèses formelles ont été établies pour encadrer notre démarche évaluative :
+
+\begin{enumerate}
+    \item \textbf{H1 (Pondération TF-IDF vs Comptages) :} Le modèle Naïve Bayes Multinomial (MNB) entraîné avec des caractéristiques pondérées par \textbf{TF-IDF} surpassera le MNB avec de simples \textbf{comptages de mots bruts} en termes de macro-F1, grâce à la réduction de l'influence des termes extrêmement fréquents et non discriminants.
+    \item \textbf{H2 (Génératif vs Discriminant) :} La \textbf{Régression Logistique L2} atteindra une performance globale supérieure sur l'ensemble de test officiel par rapport au \textbf{MNB}, en particulier sur les documents longs, car la modélisation discriminante s'affranchit en partie de l'hypothèse restrictive d'indépendance conditionnelle des mots.
+    \item \textbf{H3 (Impact du filtrage du vocabulaire) :} L'application d'un filtrage par fréquence documentaire ($\text{min\_df} = 3$, $\text{max\_df} = 0.90$) permettra de réduire la taille du vocabulaire de plus de 50 \% tout en préservant l'exactitude de classification, optimisant ainsi l'efficacité mémorielle et le temps de calcul.
+\end{enumerate}
+
+% ==========================================
+% SECTION 4 : CONCLUSION ET SUIVANTS
+% ==========================================
+\section{Conclusion et Perspectives}
+Cette première phase a permis de formaliser l'audit rigoureux du corpus et d'établir un protocole expérimental reproductible. La phase suivante consistera en la formalisation mathématique approfondie (vraisemblance MNB et gradient de la régression logistique multinomiale) ainsi qu'à la mise en œuvre des algorithmes à partir de zéro.
+
+\end{document}
