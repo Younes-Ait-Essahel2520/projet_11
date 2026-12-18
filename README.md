@@ -62,11 +62,12 @@ Classer des documents de 4 catégories (comp.graphics, rec.sport.baseball, sci.m
 - **Fichiers modifiés/créés** :
   - `README.md` : Mis à jour avec le résumé de la Phase 1, les statistiques et les hypothèses.
   - `code/Projet_11.ipynb` : Contient le script Python d'audit (voir cellule d'exécution).
-  - Aucun fichier nouveau créé pour la Phase 2 (à venir Semaine 2).
+  - `Rapport/Rapport.tex` : Section 4 « Fondements Mathématiques — Phase II » ajoutée avec la formalisation mathématique complète.
 
 ### 6. Prochaines étapes (Non effectuées)
-- **Phase 2 (Semaine 2)** : Formalisation mathématique (loi a-posteriori Dirichlet, gradient logistique, données synthétiques de vérification).
+- **Phase 2 (Semaine 2) ✅ TERMINÉE** : Formalisation mathématique approfondie — multinomial Naive Bayes, lissage de Dirichlet, régression logistique multinomiale et démonstration du gradient. Ces fondements sont maintenant consignés dans le rapport `Rapport.tex` (Section 4).
+- **Phase 3 (Semaine 3)** : Implémentation Python à partir de zéro (NumPy/SciPy) des algorithmes MNB et régression logistique, entraînement sur le corpus 20 Newsgroups, et comparaison des performances.
 - **Intaller les dépendances** (si non faites) : `pip install scikit-learn numpy scipy pandas matplotlib`.
 
 ---
-*Cette section restera figée jusqu'au prochain point de contrôle (Semaine 2).*
+*Cette section restera figée jusqu'au prochain point de contrôle (Semaine 3).*

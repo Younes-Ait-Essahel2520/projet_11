@@ -140,9 +140,164 @@ Avant de procéder aux expérimentations, trois hypothèses formelles ont été 
 \end{enumerate}
 
 % ==========================================
-% SECTION 4 : CONCLUSION ET SUIVANTS
+% SECTION 4 : FONDATIONS MATHÉMATIQUES (PHASE II)
+% ==========================================
+\section{Fondements Mathématiques — Phase II}
+
+Cette section présente les formalisations mathématiques des algorithmes mis en œuvre dans le mini-projet, depuis la probabilité naive multinomiale jusqu'à l'optimisation de la régression logistique multinomiale.
+
+\subsection{Multinomial Naive Bayes (MNB)}
+Le Naive Bayes multinomial est un classifieur génératif probabiliste qui s'appuie sur l'hypothèse d'indépendance conditionnelle des caractéristiques (mots) compte tenu de la classe cible.
+
+**Principe probabiliste :**
+Soit $C_k$ une classe parmi $K$ classes possibles et $x = (x_1, x_2, \dots, x_V)$ un vecteur de comptages de mots dans un vocabulaire de taille $V$. La décision de classification cherche à trouver la classe la plus probable :
+
+$$ \hat{y} = \underset{k}{\arg\max}\; P(C_k \mid x) $$
+
+Par application du théorème de Bayes :
+
+$$ P(C_k \mid x) = \frac{P(x \mid C_k) \; P(C_k)}{P(x)} $$
+
+Comme $P(x)$ est constante pour toutes les classes, on peut travailler avec le numérateur. Sous l'hypothèse d'indépendance conditionnelle des mots, la vraisemblance du document s'écrit sous forme de produit de probabilités individuelles :
+
+$$ P(x \mid C_k) = \prod_{v=1}^{V} P(x_v \mid C_k) $$
+
+Pour le modèle multinomial, $P(x_v \mid C_k)$ représente la probabilité d'observer le mot $v$ $x_v$ fois dans un document de classe $C_k$. La vraisemblance complète du document, compte tenu de la normalisation des comptes, s'écrit :
+
+$$ P(x \mid C_k, \phi_k) = \frac{(\sum_{v=1}^{V} x_v)!}{\prod_{v=1}^{V} x_v!} \prod_{v=1}^{V} \phi_{v,k}^{x_v} $$
+
+où $\phi_{v,k} = P(\text{mot } v \mid \text{classe } C_k)$ sont les paramètres du modèle. La estimation par maximum de vraisemblance (ou avec lissage de Dirichlet) donne :
+
+$$ \hat{\phi}_{v,k} = \frac{c_{v,k} + \alpha}{N_k + V\alpha} $$
+
+où :
+- $c_{v,k} = \sum_{d \in D_k} x_{v,d}$ est le compte total du mot $v$ dans tous les documents de classe $C_k$,
+- $N_k = \sum_{v=1}^{V} c_{v,k}$ est le nombre total de mots dans la classe $C_k$,
+- $\alpha$ est le paramètre de lissage de Dirichlet,
+- $V$ est la taille du vocabulaire.
+
+Le score de décision logarithmique final, qui est celui utilisé en pratique, s'écrit :
+
+$$ \log P(C_k \mid x) \propto \log P(C_k) + \sum_{v=1}^{V} x_v \log \phi_{v,k} $$
+
+**Formules clés :**
+- Vraisemblance multinomiale normale : $P(x \mid C_k, \phi_{k}) = \frac{(\sum_{v=1}^{V} x_v)!}{\prod_{v=1}^{V} x_v!} \prod_{v=1}^{V} \phi_{v,k}^{x_v}$
+- Posteriori logarithmique (score de classification) : $\log \frac{P(C_k \mid x)}{P(C_{k'} \mid x)} = \log \frac{P(C_k)}{P(C_{k'})} + \sum_{v=1}^{V} x_v \log \frac{\phi_{v,k}}{\phi_{v,k'}}$
+
+\subsection{Lissage de Dirichlet}
+
+Un problème majeur dans l'estimation des probabilités MNB est la présence de zéros : si un mot n'apparaît jamais dans l'entraînement d'une classe, sa probabilité conditionnelle devient $0$, ce qui fait disparaître tout le produit de vraisemblance (problème de zéros dans le produit).
+
+**Problème des probabilités nulles :**
+Soit $\phi_{v,k} = \frac{c_{v,k}}{N_k}$ où $c_{v,k}$ est le compte du mot $v$ dans la classe $C_k$ et $N_k$ le nombre total de mots dans $C_k$. Si $c_{v,k} = 0$, alors $\phi_{v,k} = 0$ et $P(x \mid C_k) = 0$ pour tout document contenant ce mot, même si le mot est très discriminant.
+
+**Démonstration complète de la formule de lissage de Dirichlet :**
+
+Nous partons d'une prior Dirichlet symmetric sur les probabilités de mots $\phi_k = (\phi_{1,k}, \dots, \phi_{V,k})$ conditionnellement à la classe $C_k$. La loi a priori est :
+
+$$ P(\phi_k \mid \alpha) = \frac{1}{B(\alpha)} \prod_{v=1}^{V} \phi_{v,k}^{\alpha - 1} $$
+
+où $B(\alpha) = \frac{\prod_{v=1}^{V} \Gamma(\alpha)}{\Gamma(V\alpha)}$ est la normale de Dirichlet et $\alpha > 0$ est le paramètre de prior symétrique.
+
+Observant $N_k$ occurrences de mots dans les documents de la classe $C_k$, avec des comptes $c_{v,k}$ pour chaque mot $v$, la loi a posteriori, par conjugaison Dirichlet, s'obtient :
+
+$$ P(\phi_k \mid \mathbf{c}_k, \alpha) = \frac{1}{B(\alpha + \mathbf{1})} \prod_{v=1}^{V} \phi_{v,k}^{c_{v,k} + \alpha - 1} $$
+
+où $B(\alpha + \mathbf{1}) = \frac{\prod_{v=1}^{V} \Gamma(\alpha + 1)}{\Gamma(V\alpha + V)}$ et $\mathbf{1}$ est le vecteur de 1.
+
+La moyenne postérieure (estimateur bayésien de chaque probabilité de mot) s'obtient par intégration :
+
+$$ \mathbb{E}[\phi_{v,k} \mid \mathbf{c}_k, \alpha] = \int \phi_{v,k} \, P(\phi_k \mid \mathbf{c}_k, \alpha) \, d\phi_k = \frac{c_{v,k} + \alpha}{N_k + V\alpha} $$
+
+où $N_k = \sum_{v=1}^{V} c_{v,k}$ est le nombre total d'occurrences de mots dans la classe $C_k$.
+
+Ainsi, la probabilité conditionnelle lissée s'écrit sous sa forme finale :
+
+$$ P(x_v \mid C_k) = \frac{c_{v,k} + \alpha}{N_k + V\alpha} $$
+
+**Interprétation du paramètre $\alpha$ :**
+- $\alpha = 0$ : revient à l'estimation de Maximum Likelihood stricte, avec risques de zéros si $c_{v,k} = 0$.
+- $\alpha = 1$ : lissage "add-one" (Laplace), ajoute un compte virtuel uniforme pour chaque mot du vocabulaire.
+- $0 < \alpha < 1$ : lissage atténué, donne moins de poids aux comptes virtuels par rapport aux comptes réels.
+- $\alpha > 1$ : lissage fort, attire les estimations vers une distribution uniforme $1/V$, robuste aux petites classes.
+
+Cette formulation garantit que chaque mot a une probabilité positive minimale, évitant ainsi l'effondrement du produit de vraisemblance tout en contrôlant le biais-variance par le choix de $\alpha$.
+
+\subsection{Régression logistique multinomiale}
+
+La régression logistique multinomiale est un classifieur discriminant qui modélise directement la frontière de décision entre les classes, sans supposer d'indépendance conditionnelle entre les mots.
+
+**Modèle :**
+Soit $x \in \mathbb{R}^V$ un vecteur de caractéristiques (comptages ou TF-IDF). La probabilité d'appartenir à la classe $C_k$ est modélisée via la fonction Softmax :
+
+$$ P(C_k \mid x, \theta) = \frac{\exp(\theta_k^\top x)}{\sum_{j=1}^{K} \exp(\theta_j^\top x)} $$
+
+où $\theta_k \in \mathbb{R}^V$ est le vecteur de paramètres (poids) associé à la classe $C_k$, et $\theta_k^\top x$ est la combinaison linéaire des caractéristiques. Pour la stabilité numérique, on peut factoriser le terme $\exp(\theta_k^\top x)$ :
+
+$$ P(C_k \mid x, \theta) = \frac{1}{\sum_{j=1}^{K} \exp(\theta_j^\top x - \theta_k^\top x)} = \frac{1}{\sum_{j=1}^{K} \exp((\theta_j - \theta_k)^\top x)} $$
+
+**Fonction de perte Cross-Entropy :**
+Étant donné un ensemble d'entraînement $\{(x^{(i)}, y^{(i)})\}_{i=1}^N$ où $y^{(i)} \in \{1, \dots, K\}$ sont les labels vrais représentés sous forme de vecteurs one-hot $y^{(i)} \in \{0,1\}^K$, la fonction de perte Cross-Entropy (aussi appelée log-loss) est :
+
+$$ \mathcal{L}(\theta) = -\frac{1}{N} \sum_{i=1}^{N} \sum_{k=1}^{K} \mathbf{1}[y_k^{(i)} = 1] \log P(C_k \mid x^{(i)}, \theta) $$
+
+En substituant la formulation Softmax et ennotant $p_k^{(i)} = P(C_k \mid x^{(i)}, \theta)$ :
+
+$$ \mathcal{L}(\theta) = -\frac{1}{N} \sum_{i=1}^{N} \log p_{y^{(i)}}^{(i)} = -\frac{1}{N} \sum_{i=1}^{N} \log \frac{\exp((\theta_{y^{(i)}}^\top x^{(i)})}{\sum_{j=1}^{K} \exp(\theta_j^\top x^{(i)})} $$
+
+Ce qui se simplifie en :
+
+$$ \mathcal{L}(\theta) = -\frac{1}{N} \sum_{i=1}^{N} \left( \theta_{y^{(i)}}^\top x^{(i)} - \log \sum_{j=1}^{K} \exp(\theta_j^\top x^{(i)}) \right) $$
+
+Cette perte mesure l'éloignement entre la distribution de probabilités prédite $P(C_k \mid x, \theta)$ et la distribution one-hot vraie, pénalisant fortement les erreurs de confiance.
+
+**Formule vectorielle :**
+En notant $Z(x) = \sum_{j=1}^{K} \exp(\theta_j^\top x)$ la partitionnelle (ou facteur de normalisation) et $p_k = \frac{\exp(\theta_k^\top x)}{Z(x)}$ les probabilités Softmax, la perte s'écrit sous la forme compacte présentée ci-dessus.
+
+\subsection{Démonstration détaillée du Gradient}
+
+Nous dériverons la formule du gradient de la perte Cross-Entropy par rapport aux paramètres $\theta$, qui est essentiel pour l'optimisation par descente de gradient (ou des variantes comme Newton-Raphson, BFGS ou Adam).
+
+Soit $z_k = \theta_k^\top x$ la "logit" (score non normalisé) pour la classe $k$, et $p_k = P(C_k \mid x, \theta) = \frac{\exp(z_k)}{\sum_{j=1}^{K} \exp(z_j)}$ la probabilité prédite via la fonction Softmax.
+
+**Perte pour un seul exemple $(x, y)$ :**
+La perte Cross-Entropy pour un exemple individuel est :
+
+$$ \ell(\theta; x, y) = -\log p_y = -\log \frac{\exp(z_y)}{\sum_{j=1}^{K} \exp(z_j)} = -z_y + \log \sum_{j=1}^{K} \exp(z_j) $$
+
+**Gradient par rapport aux logits $z_m$ :**
+Dérivons d'abord par rapport à $z_m$ :
+
+$$ \frac{\partial \ell}{\partial z_m} = -\mathbf{1}[m = y] + \frac{\exp(z_m)}{\sum_{j=1}^{K} \exp(z_j)} = - \mathbf{1}[m = y] + p_m $$
+
+Cette formule s'explique ainsi : le terme $-\mathbf{1}[m = y]$ est $-1$ si $m$ est la classe correcte et $0$ sinon ; le terme $p_m$ est la probabilité prédite pour la classe $m$, qui pousse dans le sens d'augmenter cette probabilité.
+
+**Gradient par rapport aux paramètres $\theta_m$ :**
+Par la chaîne de dérivation, en notant que $z_m = \theta_m^\top x$ et $\frac{\partial z_m}{\partial \theta_m} = x$ :
+
+$$ \frac{\partial \ell}{\partial \theta_m} = \frac{\partial \ell}{\partial z_m} \cdot \frac{\partial z_m}{\partial \theta_m} = \left( - \mathbf{1}[m = y] + p_m \right) \cdot x $$
+
+Pour $m = y$ (classe correcte) : $\frac{\partial \ell}{\partial \theta_y} = (p_y - 1) \cdot x$, qui est négatif si $p_y > 0$, poussant les paramètres à augmenter la probabilité de la classe correcte.
+
+Pour $m \neq y$ (classe fausse) : $\frac{\partial \ell}{\partial \theta_m} = p_m \cdot x$, positif, poussant à diminuer la probabilité des classes incorrectes.
+
+**Gradient de la perte sur l'ensemble d'entraînement :**
+En moyennant sur $N$ exemples, on obtient la formule finale utilisée pour l'optimisation :
+
+$$ \nabla_{\theta_m} \mathcal{L} = \frac{1}{N} \sum_{i=1}^{N} \left( p_m^{(i)} - \mathbf{1}[m = y^{(i)}] \right) x^{(i)} $$
+
+**Interprétation géométrique :**
+- Le gradient est une somme pondérée des vecteurs caractéristiques $x^{(i)}$, pondérée par l'erreur de prédiction $p_m - \mathbf{1}[m = y]$.
+- Lorsque la probabilité prédite $p_y$ pour la bonne classe est faible, le gradient a une grande magnitude, indiquant un grand potentiel d'amélioration.
+- Lorsque $p_y$ est déjà proche de 1, le gradient tend vers 0, indiquant que le modèle est bien calibré pour cet exemple.
+- Ce gradient est utilisé dans les méthodes de descente de gradient : $\theta \leftarrow \theta - \eta \nabla_{\theta} \mathcal{L}$, où $\eta$ est le learning rate.
+
+C'est cette formule qui est utilisée dans l'entraînement de la régression logistique multinomiale, qu'il s'agisse d'une optimisation directe par gradient stochastique ou de méthodes quasi-Newton comme BFGS.
+
+% ==========================================
+% SECTION 5 : CONCLUSION ET PERSPECTIVES
 % ==========================================
 \section{Conclusion et Perspectives}
-Cette première phase a permis de formaliser l'audit rigoureux du corpus et d'établir un protocole expérimental reproductible. La phase suivante consistera en la formalisation mathématique approfondie (vraisemblance MNB et gradient de la régression logistique multinomiale) ainsi qu'à la mise en œuvre des algorithmes à partir de zéro.
+Cette première phase a permis de formaliser l'audit rigoureux du corpus et d'établir un protocole expérimental reproductible. La phase II a été consacrée à la formalisation mathématique approfondie des algorithmes de classification : loi a-posteriori multinomial Naive Bayes avec lissage de Dirichlet, modélisation Softmax et perte Cross-Entropy pour la régression logistique multinomale, ainsi que démonstration détaillée des gradients d'optimisation. Ces fondements théoriques permettent désormais la mise en œuvre d'implémentations à partir de zéro en Python (NumPy/SciPy) et constituent la base des expériences de comparaison entre modèles génératifs et discriminants prévus à la Phase III.
 
 \end{document}
