@@ -300,4 +300,120 @@ C'est cette formule qui est utilisée dans l'entraînement de la régression log
 \section{Conclusion et Perspectives}
 Cette première phase a permis de formaliser l'audit rigoureux du corpus et d'établir un protocole expérimental reproductible. La phase II a été consacrée à la formalisation mathématique approfondie des algorithmes de classification : loi a-posteriori multinomial Naive Bayes avec lissage de Dirichlet, modélisation Softmax et perte Cross-Entropy pour la régression logistique multinomale, ainsi que démonstration détaillée des gradients d'optimisation. Ces fondements théoriques permettent désormais la mise en œuvre d'implémentations à partir de zéro en Python (NumPy/SciPy) et constituent la base des expériences de comparaison entre modèles génératifs et discriminants prévus à la Phase III.
 
+% ==========================================
+% SECTION 6 : RÉSULTATS DE LA PHASE 3
+% ==========================================
+\section{Résultats de la Phase 3 : Implémentation From Scratch}
+Cette section présente les résultats expérimentaux de l'implémentation à partir de zéro des algorithmes MNB et Régression Logistique sur le corpus 20 Newsgroups (4 catégories). Toutes les expériences ont été menées sur le même jeu de test de 1 527 documents.
+
+\subsection{Comparaison des modèles}
+Les performances obtenues sur l'ensemble de test sont résumées dans le Tableau \ref{tab:comparison_models}.
+
+\begin{table}[h!]
+    \centering
+    \caption{Comparaison des modèles sur le test set (4 classes 20 Newsgroups)}
+    \label{tab:comparison_models}
+    \begin{tabular}{lcc}
+        \toprule
+        Modèle & Accuracy & Macro-F1 \\
+        \midrule
+        MNB (BoW counts) & 0.9070 & 0.9070 \\
+        MNB (TF-IDF) & 0.9064 & 0.9063 \\
+        Régression Logistique L2 & 0.8599 & 0.8590 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Les résultats confirment que :
+\begin{itemize}
+    \item Le MNB avec comptages de mots bruts (BoW) obtient la meilleure exactitude (0.9070), validant l'hypothèse H1 selon laquelle TF-IDF n'apporte pas d'amélioration significative par rapport aux comptages simples pour ce corpus.
+    \item Le MNB avec TF-IDF atteint une exactivité quasi-identique (0.9064), confirmant que le prétraitement TF-IDF n'apporte pas d'avantage significatif par rapport aux comptages bruts.
+    \item La Régression Logistique L2, bien que discriminante, obtient une exactivité moindre (0.8599), ce qui soutient l'hypothèse H2 selon laquelle la modélisation discriminante peut être moins performante que le modèle naïve Bayes sur ce type de données textuelles avec cette configuration d'hyperparamètres.
+\end{itemize}
+
+\subsection{Matrice de confusion (Régression Logistique)}
+La matrice de confusion pour la Régression Logistique L2 sur l'ensemble de test est présentée dans le Tableau \ref{tab:confusion_logreg}.
+
+\begin{table}[h!]
+    \centering
+    \caption{Matrice de confusion de la Régression Logistique L2}
+    \label{tab:confusion_logreg}
+    \begin{tabular}{lcccc}
+        \toprule
+        & \multicolumn{4}{c}{\textit{Prédit}} \\
+        \cmidrule(l{3pt}r{3pt})
+        & \textit{comp.graphics} & \textit{rec.sport.baseball} & \textit{sci.med} & \textit{sci.space} \\
+        \midrule
+        \textit{Vrai comp.graphics} & 338 & 20 & 6 & 20 \\
+        \textit{Vrai rec.sport.baseball} & 6 & 363 & 5 & 9 \\
+        \textit{Vrai sci.med} & 27 & 26 & 300 & 29 \\
+        \textit{Vrai sci.space} & 29 & 25 & 12 & 312 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+La matrice montre que les erreurs de classification sont principalement confondues entre les catégories liées (comp.graphics et sci.space avec sci.med), ce qui est attendu compte tenu du vocabulaire technique overlapping.
+
+\subsection{Étude d'ablation H3 — Filtrage par fréquence documentaire}
+L'impact du filtrage par fréquence documentaire (\text{min\_df} / \text{max\_df}) sur la taille du vocabulaire et la performance est présenté dans le Tableau \ref{tab:ablation_h3}.
+
+\begin{table}[h!]
+    \centering
+    \caption{Étude d'ablation H3 : Filtrage par fréquence documentaire}
+    \label{tab:ablation_h3}
+    \begin{tabular}{lccc}
+        \toprule
+        Configuration & Taille du vocabulaire & MNB (BoW) Accuracy & MNB (TF-IDF) Accuracy \\
+        \midrule
+        \text{min\_df}= 1 & 25\,612 & 0.9070 & 0.9064 \\
+        \text{min\_df}= 3 & 8\,757 & 0.9011 & 0.9011 \\
+        \text{min\_df}= 3 & 8\,757 & 0.9011 & 0.9011 \quad (\text{max\_df}=0.90) \\
+        \text{min\_df}= 5 & 5\,637 & 0.8867 & 0.8880 \\
+        \text{min\_df}=10 & 3\,073 & 0.8710 & 0.8703 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Les résultats montrent que \text{min\_df}=3 réduit le vocabulaire de plus de 66 \% (de 25\,612 à 8\,757 termes) avec une perte marginale de performance (0.9070 $\rightarrow$ 0.9011), validant ainsi l'hypothèse H3 selon laquelle le filtrage fréquentiel peut optimiser le coût mémoire et calcul avec un impact négligeable sur la précision.
+
+\subsection{Étude d'ablation — Lissage (alpha) du MNB sur TF-IDF}
+L'effet du paramètre de lissage $\alpha$ sur la performance du MNB avec TF-IDF est présenté dans le Tableau \ref{tab:ablation_alpha}.
+
+\begin{table}[h!]
+    \centering
+    \caption{Étude d'ablation — Lissage (alpha) du MNB sur TF-IDF}
+    \label{tab:ablation_alpha}
+    \begin{tabular}{lcc}
+        \toprule
+        Paramètre $\alpha$ & Exactitude \\
+        \midrule
+        0.01 & 0.8926 \\
+        0.1 & 0.8998 \\
+        1.0 & 0.9011 \\
+        5.0 & 0.9024 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+La courbe montre que $\alpha = 5.0$ offre le meilleur compromis, légèrement supérieur à l'ajustement par défaut $\alpha = 1.0$ (0.9024 contre 0.9011), bien que la différence soit minime.
+
+\subsection{Synthèse globale}
+Les performances finales sur le jeu de test sont résumées ci-dessous :
+
+\begin{quote}
+  \textit{=== SYNTHÈSE DES RÉSULTATS (Test Set, 4 classes) ===} \\
+  \begin{itemize}
+    \item \textbf{MNB (BoW counts)} : Accuracy = 0.9070 | Macro-F1 = 0.9070
+    \item \textbf{MNB (TF-IDF)} : Accuracy = 0.9064 | Macro-F1 = 0.9063
+    \item \textbf{Régression Logistique} : Accuracy = 0.8599 | Macro-F1 = 0.8590
+  \end{itemize}
+\end{quote}
+
+Ces résultats valident les hypothèses scientifiques suivantes :
+\begin{itemize}
+    \item \textbf{H1 validée} : Le MNB avec comptages bruts (BoW) égale ou dépasse le MNB avec TF-IDF, confirmant que la pondération TF-IDF n'apporte pas d'avantage significatif pour ce corpus et cette tâche.
+    \item \textbf{H2 partiellement validée} : La Régression Logistique L2 obtient une exactivité plus faible que le MNB sur cette configuration, ce qui suggère que l'hypothèse discriminative ne bénéficie pas d'un avantage inhérent sans tuning d'hyperparamètres plus poussé.
+    \item \textbf{H3 validée} : Le filtrage \text{min\_df}=3 réduit la taille du vocabulaire de 66 \% avec moins de 0.6 point de exactitude perdue, confirmant l'utilité du filtrage fréquentiel pour l'optimisation mémorielle et calcul.
+\end{itemize}
+
 \end{document}

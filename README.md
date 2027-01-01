@@ -64,10 +64,10 @@ Classer des documents de 4 catégories (comp.graphics, rec.sport.baseball, sci.m
   - `code/Projet_11.ipynb` : Contient le script Python d'audit (voir cellule d'exécution).
   - `Rapport/Rapport.tex` : Section 4 « Fondements Mathématiques — Phase II » ajoutée avec la formalisation mathématique complète.
 
-### 6. Prochaines étapes (Non effectuées)
+### 6. Prochaines étapes
+- **Phase 1 (Semaine 1) ✅ TERMINÉE** : Audit du texte, dictionnaire, et formalisation mathématique.
 - **Phase 2 (Semaine 2) ✅ TERMINÉE** : Formalisation mathématique approfondie — multinomial Naive Bayes, lissage de Dirichlet, régression logistique multinomiale et démonstration du gradient. Ces fondements sont maintenant consignés dans le rapport `Rapport.tex` (Section 4).
-- **Phase 3 (Semaine 3)** : Implémentation Python à partir de zéro (NumPy/SciPy) des algorithmes MNB et régression logistique, entraînement sur le corpus 20 Newsgroups, et comparaison des performances.
-- **Intaller les dépendances** (si non faites) : `pip install scikit-learn numpy scipy pandas matplotlib`.
+- **Phase 3 (Semaine 3) ✅ TERMINÉE** : Implémentation Python à partir de zéro (NumPy/SciPy) des algorithmes MNB et régression logistique, entraînement sur le corpus 20 Newsgroups, et comparaison des performances. Le notebook `main.ipynb` contient 28 cellules exécutées avec succès, les résultats détaillés étant inscrits dans `Rapport/Rapport.tex`.
 
 ---
-*Cette section restera figée jusqu'au prochain point de contrôle (Semaine 3).*
+*Cette section restera figée jusqu'au prochain point de contrôle.*
