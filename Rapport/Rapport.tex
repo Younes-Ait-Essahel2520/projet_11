@@ -416,4 +416,41 @@ Ces résultats valident les hypothèses scientifiques suivantes :
     \item \textbf{H3 validée} : Le filtrage \text{min\_df}=3 réduit la taille du vocabulaire de 66 \% avec moins de 0.6 point de exactitude perdue, confirmant l'utilité du filtrage fréquentiel pour l'optimisation mémorielle et calcul.
 \end{itemize}
 
+% ==========================================
+% SECTION 7 : RÉSULTATS DE LA PHASE 4
+% ==========================================
+\section{Résultats de la Phase 4 : Étude Factorielle des Représentations}
+Cette section présente l'étude factorielle croisant la pondération (comptages / TF-IDF), les n-grammes (unigrammes / unigrammes+bigrammes), le plafond de vocabulaire et le filtrage par fréquence documentaire (\texttt{min\_df}), le tout évalué par macro-F1 sur l'ensemble de test officiel.
+
+\subsection{Matrice d'expériences}
+Les résultats sont résumés dans le Tableau \ref{tab:factoriel_phase4}.
+
+\begin{table}[h!]
+    \centering
+    \caption{Étude factorielle Phase 4 — Impact des n-grammes, pondération et plafonds}
+    \label{tab:factoriel_phase4}
+    \begin{tabular}{lcccccc}
+        \toprule
+        N-grammes & Plafond & min\_df & Pondération & Vocabulaire & NNZ & Macro-F1 \\
+        \midrule
+        (1,1) & 10000 & 1 & TF-IDF & 10000 & 139705 & 0.9038 \\
+        (1,1) & 10000 & 1 & BoW    & 10000 & 139705 & 0.9011 \\
+        (1,2) & 20000 & 1 & TF-IDF & 20000 & 174332 & 0.8999 \\
+        (1,2) & 20000 & 5 & TF-IDF & 7096  & 139419 & 0.8907 \\
+        (1,2) & 10000 & 1 & TF-IDF & 10000 & 150341 & 0.8888 \\
+        (1,1) & 10000 & 5 & TF-IDF & 5637  & 126654 & 0.8880 \\
+        (1,1) & 5000  & 1 & BoW    & 5000  & 123469 & 0.8853 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Analyse}
+Les principales conclusions de cette étude sont :
+\begin{itemize}
+    \item La meilleure configuration est l'usage d'\textbf{unigrammes} avec un plafond de 10\,000 termes et une pondération \textbf{TF-IDF} (macro-F1 = 0.9038), confirmant que l'ajout de bigrammes n'apporte pas de gain sur ce corpus à vocabulaire borné.
+    \item L'ajout des bigrammes (1,2) augmente significativement le nombre d'éléments non nuls (NNZ) et la mémoire occupée, sans amélioration de la précision.
+    \item Le filtrage \texttt{min\_df=5} réduit drastiquement le vocabulaire (de 10\,000 à 5\,637) avec une perte modérée de performance (0.9038 $\rightarrow$ 0.8880), confirmant l'utilité du filtrage fréquentiel pour l'optimisation mémorielle.
+    \item Le temps d'ajustement et de prédiction reste négligeable (quelques millisecondes) pour toutes les configurations, grâce à l'exploitation des matrices creuses.
+\end{itemize}
+
 \end{document}
