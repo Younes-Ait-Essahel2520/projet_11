@@ -78,3 +78,19 @@ def unknown_words(documents, vocabulary):
                 unknown.add(word)
 
     return unknown
+
+def get_ngrams(tokens, n_range=(1, 1)):
+    """
+    Génère des n-grammes à partir d'une liste de tokens.
+    n_range=(1, 2) génère unigrammes + bigrammes.
+    """
+    res = []
+    min_n, max_n = n_range
+    for n in range(min_n, max_n + 1):
+        if n == 1:
+            res.extend(tokens)
+        else:
+            for i in range(len(tokens) - n + 1):
+                ngram = " ".join(tokens[i:i+n])
+                res.append(ngram)
+    return res
